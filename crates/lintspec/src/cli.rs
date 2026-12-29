@@ -1,5 +1,4 @@
 use std::{
-    collections::HashMap,
     env,
     error::Error,
     fs::{self, File},
@@ -20,20 +19,8 @@ use lintspec_core::{
     definitions::{ContractType, ItemType},
     files::find_sol_files,
     lint::{FileDiagnostics, ItemDiagnostics, ValidationOptions, lint},
-    parser::Parse as _,
+    parser::{Parse as _, solar::SolarParser},
 };
-
-#[cfg(feature = "slang")]
-use lintspec_core::parser::slang::SlangParser;
-
-#[cfg(feature = "solar")]
-use lintspec_core::parser::solar::SolarParser;
-
-#[cfg(not(feature = "slang"))]
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-#[cfg(feature = "slang")]
-const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "-slang");
 
 #[derive(Subcommand, Debug, Clone)]
 pub enum Commands {
@@ -53,7 +40,7 @@ pub enum Commands {
 }
 
 #[derive(Parser, Debug, Clone)]
-#[command(version = VERSION, about, long_about = None)]
+#[command(version, about, long_about = None)]
 #[non_exhaustive]
 pub struct Args {
     /// One or more paths to files and folders to analyze
@@ -79,14 +66,14 @@ pub struct Args {
     /// Enforce that all public and external items have `@inheritdoc`
     ///
     /// Can be set with `--inheritdoc` (means true), `--inheritdoc=true` or `--inheritdoc=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub inheritdoc: Option<bool>,
 
     /// Enforce that internal functions and modifiers which override a parent have `@inheritdoc`
     ///
     /// Can be set with `--inheritdoc-override` (means true), `--inheritdoc-override=true` or
     /// `--inheritdoc-override=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub inheritdoc_override: Option<bool>,
 
     /// Do not distinguish between `@notice` and `@dev` when considering "required" validation rules.
@@ -96,7 +83,7 @@ pub struct Args {
     /// This flag has no effect if either `dev = "forbidden"` or `notice = "forbidden"`.
     ///
     /// Can be set with `--notice-or-dev` (means true), `--notice-or-dev=true` or `--notice-or-dev=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub notice_or_dev: Option<bool>,
 
     /// Number of parallel workers/threads, or 0 to use the number of logical cores
@@ -104,16 +91,6 @@ pub struct Args {
     /// Defaults to 4 for a good balance of parallelism and synchronization overhead.
     #[arg(short = 'n', long, name = "THREADS")]
     pub parallel: Option<usize>,
-
-    /// Skip the detection of the Solidity version from pragma statements and use the latest supported version.
-    ///
-    /// This is useful to speed up parsing slightly, or if the Solidity version is newer than the latest version
-    /// supported by the parser.
-    ///
-    /// Can be set with `--skip-version-detection` (means true), `--skip-version-detection=true` or `--skip-version-detection=false`.
-    #[cfg(feature = "slang")]
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
-    pub skip_version_detection: Option<bool>,
 
     /// Ignore `@title` for these items (can be used more than once)
     #[arg(long, value_enum)]
@@ -222,7 +199,7 @@ pub struct Args {
     /// Output diagnostics in JSON format
     ///
     /// Can be set with `--json` (means true), `--json=true` or `--json=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub json: Option<bool>,
 
     /// Compact output
@@ -230,25 +207,29 @@ pub struct Args {
     /// If combined with `--json`, the output is minified.
     ///
     /// Can be set with `--compact` (means true), `--compact=true` or `--compact=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub compact: Option<bool>,
 
-    /// Sort the results by file path
-    ///
-    /// Can be set with `--sort` (means true), `--sort=true` or `--sort=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    /// Deprecated and ignored: files are always sorted
+    #[arg(
+        long,
+        hide = true,
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
     pub sort: Option<bool>,
 
     /// Write diagnostics to stdout instead of stderr (when no `--out` file is specified)
     ///
     /// Can be set with `--stdout` (means true), `--stdout=true` or `--stdout=false`.
-    #[arg(short = 's', long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(short = 's', long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub stdout: Option<bool>,
 
     /// Exit with code 0 even when there are diagnostics
     ///
     /// Can be set with `--exit-zero` (means true), `--exit-zero=true` or `--exit-zero=false`.
-    #[arg(short = '0', long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(short = '0', long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub exit_zero: Option<bool>,
 
     #[command(subcommand)]
@@ -351,19 +332,11 @@ pub fn read_config(args: Args) -> Result<Config, Box<figment::Error>> {
     if let Some(compact) = args.compact {
         config.output.compact = compact;
     }
-    if let Some(sort) = args.sort {
-        config.output.sort = sort;
-    }
     if let Some(stdout) = args.stdout {
         config.output.stdout = stdout;
     }
     if let Some(exit_zero) = args.exit_zero {
         config.output.exit_zero = exit_zero;
-    }
-    // parser
-    #[cfg(feature = "slang")]
-    if let Some(skip_version_detection) = args.skip_version_detection {
-        config.lintspec.skip_version_detection = skip_version_detection;
     }
     // natspec config
     if let Some(inheritdoc) = args.inheritdoc {
@@ -411,7 +384,6 @@ pub fn run(config: &Config) -> Result<RunResult, Box<dyn Error>> {
     let paths = find_sol_files(
         &config.lintspec.paths,
         &config.lintspec.exclude,
-        config.output.sort,
         config.lintspec.parallel,
     )?;
     if paths.is_empty() {
@@ -421,14 +393,7 @@ pub fn run(config: &Config) -> Result<RunResult, Box<dyn Error>> {
     // lint all the requested Solidity files
     let options: ValidationOptions = config.into();
 
-    #[cfg_attr(all(feature = "slang", feature = "slang"), expect(unused_variables))]
-    #[cfg(feature = "solar")]
     let parser = SolarParser::default();
-
-    #[cfg(feature = "slang")]
-    let parser = SlangParser::builder()
-        .skip_version_detection(config.lintspec.skip_version_detection)
-        .build();
 
     let threads = if config.lintspec.parallel == 0 {
         available_parallelism().map_or(1, NonZero::get)
@@ -523,12 +488,8 @@ pub fn run(config: &Config) -> Result<RunResult, Box<dyn Error>> {
         }
     } else {
         let cwd = dunce::canonicalize(env::current_dir()?)?;
-        let mut contents = if cfg!(any(feature = "slang", feature = "solar")) {
-            // all other clones have been dropped
-            parser.get_sources()?
-        } else {
-            HashMap::default()
-        };
+        // all other clones have been dropped
+        let mut contents = parser.get_sources()?;
         for file_diags in diagnostics {
             let source = contents.remove(&file_diags.document_id).unwrap_or_default();
             print_reports(
@@ -578,18 +539,12 @@ pub fn print_reports(
         compact: bool,
     ) -> Result<(), io::Error> {
         if compact {
-            let source_name = match file_diags.path.strip_prefix(root_path) {
-                Ok(relative_path) => relative_path.to_string_lossy(),
-                Err(_) => file_diags.path.to_string_lossy(),
-            };
+            let source_name = file_diags.path.trim_prefix(root_path).to_string_lossy();
             for item_diags in file_diags.items {
                 item_diags.print_compact(f, &source_name)?;
             }
         } else {
-            let source_name = match file_diags.path.strip_prefix(root_path) {
-                Ok(relative_path) => relative_path.to_string_lossy(),
-                Err(_) => file_diags.path.to_string_lossy(),
-            };
+            let source_name = file_diags.path.trim_prefix(root_path).to_string_lossy();
             let source = Arc::new(NamedSource::new(source_name, contents));
             for item_diags in file_diags.items {
                 print_report(f, Arc::clone(&source), item_diags)?;
@@ -626,4 +581,17 @@ fn print_report(
         .collect();
     let report: miette::Report = MietteDiagnostic::new(msg).with_labels(labels).into();
     write!(f, "{:?}", report.with_source_code(source))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_flag_then_path() {
+        let args = Args::try_parse_from(["lintspec", "--json", "src", "--compact=false"]).unwrap();
+        assert_eq!(args.json, Some(true));
+        assert_eq!(args.compact, Some(false));
+        assert_eq!(args.paths, vec![PathBuf::from("src")]);
+    }
 }

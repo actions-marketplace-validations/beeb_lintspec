@@ -1,4 +1,3 @@
-#![cfg(feature = "solar")]
 #![expect(clippy::unwrap_used)]
 use std::{
     io,
@@ -20,23 +19,10 @@ pub fn snapshot_content(
     compact: bool,
 ) -> String {
     let parser = SolarParser::default();
-    let diags_solar = lint(parser.clone(), path, options, keep_contents).unwrap();
+    let diags = lint(parser.clone(), path, options, keep_contents).unwrap();
     let mut sources = parser.get_sources().unwrap();
-    let contents = diags_solar
-        .as_ref()
-        .and_then(|f| sources.remove(&f.document_id));
-    let output = generate_output(diags_solar, contents, compact);
-    #[cfg(feature = "slang")]
-    {
-        let parser = lintspec_core::parser::slang::SlangParser::default();
-        let diags_slang = lint(parser.clone(), path, options, keep_contents).unwrap();
-        let mut sources = parser.get_sources().unwrap();
-        let contents = diags_slang
-            .as_ref()
-            .and_then(|f| sources.remove(&f.document_id));
-        similar_asserts::assert_eq!(output, generate_output(diags_slang, contents, compact));
-    }
-    output
+    let contents = diags.as_ref().and_then(|f| sources.remove(&f.document_id));
+    generate_output(diags, contents, compact)
 }
 
 fn generate_output(
@@ -75,18 +61,12 @@ pub fn print_reports(
         compact: bool,
     ) -> Result<(), io::Error> {
         if compact {
-            let source_name = match file_diags.path.strip_prefix(root_path) {
-                Ok(relative_path) => relative_path.to_string_lossy(),
-                Err(_) => file_diags.path.to_string_lossy(),
-            };
+            let source_name = file_diags.path.trim_prefix(root_path).to_string_lossy();
             for item_diags in file_diags.items {
                 item_diags.print_compact(f, &source_name)?;
             }
         } else {
-            let source_name = match file_diags.path.strip_prefix(root_path) {
-                Ok(relative_path) => relative_path.to_string_lossy(),
-                Err(_) => file_diags.path.to_string_lossy(),
-            };
+            let source_name = file_diags.path.trim_prefix(root_path).to_string_lossy();
             let source = Arc::new(NamedSource::new(source_name, contents));
             for item_diags in file_diags.items {
                 print_report(f, Arc::clone(&source), item_diags)?;

@@ -1,10 +1,12 @@
 [workspace]
 changelog_config = "cliff.toml"
 dependencies_update = true
-git_release_enable = false      # will use cargo-dist for that
+git_release_enable = false  # will use cargo-dist for that
 
 [[package]]
 name = "lintspec"
+changelog_path = "CHANGELOG.md"
+changelog_include = ["lintspec-core"]
 version_group = "lintspec"
 git_tag_name = "v{{ version }}"
 

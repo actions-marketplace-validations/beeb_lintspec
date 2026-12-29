@@ -141,7 +141,6 @@ impl Validate for FunctionDefinition {
 }
 
 #[cfg(test)]
-#[cfg(feature = "solar")]
 mod tests {
     use std::sync::LazyLock;
 
@@ -226,6 +225,17 @@ mod tests {
         let res = parse_file(contents).validate(&OPTIONS);
         assert_eq!(res.diags.len(), 1);
         assert_eq!(res.diags[0].message, "@param param2 is missing");
+    }
+
+    #[test]
+    fn test_function_unnamed_param() {
+        let contents = "contract Test {
+            /// @notice A function
+            /// @param param1 The first
+            function foo(uint256 param1, uint256) public { }
+        }";
+        let res = parse_file(contents).validate(&OPTIONS);
+        assert!(res.diags.is_empty(), "{:#?}", res.diags);
     }
 
     #[test]

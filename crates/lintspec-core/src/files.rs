@@ -19,11 +19,10 @@ use crate::{
 /// `.ignore`, `.gitignore` and `.nsignore` files are honored when filtering the files.
 /// Global git ignore configurations as well as parent folder gitignores are not taken into account.
 /// Hidden files are included.
-/// Returned paths are canonicalized.
+/// Returned paths are canonicalized, sorted and without duplicates.
 pub fn find_sol_files<T: AsRef<Path>>(
     paths: &[T],
     exclude: &[T],
-    sort: bool,
     threads: usize,
 ) -> Result<Vec<PathBuf>> {
     // canonicalize exclude paths
@@ -55,7 +54,8 @@ pub fn find_sol_files<T: AsRef<Path>>(
             path: path.as_ref().to_path_buf(),
             err,
         })?;
-        if let Some(ext) = path.extension()
+        if path.is_file()
+            && let Some(ext) = path.extension()
             && ext != "sol"
         {
             // if users submit paths to non-solidity files, we ignore them
@@ -117,8 +117,39 @@ pub fn find_sol_files<T: AsRef<Path>>(
     while let Ok(path) = rx.recv() {
         files.push(path);
     }
-    if sort {
-        files.sort_unstable();
-    }
+    files.sort_unstable();
+    files.dedup();
     Ok(files)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use temp_dir::TempDir;
+
+    use super::*;
+
+    #[test]
+    fn test_dir_with_dot() {
+        let d = TempDir::new().unwrap();
+        let dir = d.path().join("v0.8");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("Foo.sol"), "").unwrap();
+        fs::write(d.path().join("foo.txt"), "").unwrap();
+        let files = find_sol_files(&[dir.clone(), d.path().join("foo.txt")], &[], 1).unwrap();
+        assert_eq!(
+            files,
+            vec![dunce::canonicalize(dir.join("Foo.sol")).unwrap()]
+        );
+    }
+
+    #[test]
+    fn test_overlap() {
+        let d = TempDir::new().unwrap();
+        let file = d.path().join("Foo.sol");
+        fs::write(&file, "").unwrap();
+        let files = find_sol_files(&[d.path().to_path_buf(), file.clone()], &[], 1).unwrap();
+        assert_eq!(files, vec![dunce::canonicalize(file).unwrap()]);
+    }
 }

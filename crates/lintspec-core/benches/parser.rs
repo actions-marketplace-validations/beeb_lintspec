@@ -1,8 +1,14 @@
 #![expect(clippy::unwrap_used)]
-use std::fs::{self, File};
+use std::{
+    fs::{self, File},
+    sync::LazyLock,
+};
 
 use divan::{Bencher, black_box};
-use lintspec_core::parser::{Parse, ParsedDocument};
+use lintspec_core::{
+    interner::INTERNER,
+    parser::{Parse, ParsedDocument},
+};
 
 const FILES: &[&str] = &[
     "test-data/BasicSample.sol",
@@ -14,6 +20,8 @@ const FILES: &[&str] = &[
 ];
 
 fn main() {
+    // interner is created once per process, we need to do it before we bench
+    LazyLock::force(&INTERNER);
     divan::main();
 }
 
@@ -22,25 +30,12 @@ fn parse_file(mut parser: impl Parse, path: &str) -> ParsedDocument {
     parser.parse_document(file, Some(path), false).unwrap()
 }
 
-#[cfg(feature = "solar")]
 #[divan::bench(args = FILES)]
 fn parse_solar(bencher: Bencher, path: &str) {
     let parser = lintspec_core::parser::solar::SolarParser::default();
     bencher.bench_local(move || black_box(parse_file(parser.clone(), path)));
 }
 
-#[cfg(feature = "slang")]
-#[divan::bench(args = FILES)]
-fn parse_slang(bencher: Bencher, path: &str) {
-    let parser = lintspec_core::parser::slang::SlangParser::builder()
-        .skip_version_detection(true)
-        .build();
-    bencher.bench_local(move || {
-        black_box(parse_file(parser.clone(), path));
-    });
-}
-
-#[cfg(feature = "solar")]
 #[divan::bench(args = FILES)]
 fn compute_indices(bencher: Bencher, path: &str) {
     use std::path::PathBuf;

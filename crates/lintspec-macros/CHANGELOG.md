@@ -2,6 +2,45 @@
 
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
+## [0.7.0] - 2026-12-20
+
+### Changed
+
+- [**breaking**] update MSRV and dependencies ([#266](https://github.com/beeb/lintspec/pull/266)) - ([03418c4](https://github.com/beeb/lintspec/commit/03418c42f4c2ed09cd41731df56b2d51bc0d3142))
+
+
+
+
+**Full Changelog**: [0.6.0...0.7.0](https://github.com/beeb/lintspec/compare/v0.6.0...v0.7.0)
+
+
+## [0.6.0] - 2026-11-02
+
+### Changed
+
+- **(deps)** [**breaking**] update deps ([#261](https://github.com/beeb/lintspec/pull/261)) - ([3e4e8be](https://github.com/beeb/lintspec/commit/3e4e8bec355cc832227f86de43de88fc63bf058a))
+
+
+
+
+
+
+**Full Changelog**: [0.5.0...0.6.0](https://github.com/beeb/lintspec/compare/v0.5.0...v0.6.0)
+
+
+## [0.5.0] - 2026-09-22
+
+### Added
+
+
+-  [**breaking**] change MSRV to 1.97.1 ([#260](https://github.com/beeb/lintspec/pull/260)) - ([9e836ef](https://github.com/beeb/lintspec/commit/9e836ef0e6e3ed29fea3e32bd3684f56c879e5e4))
+
+
+
+
+**Full Changelog**: [0.4.0...0.5.0](https://github.com/beeb/lintspec/compare/v0.4.0...v0.5.0)
+
+
 ## [0.4.0] - 2026-07-10
 
 ### Changed

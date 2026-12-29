@@ -1,8 +1,9 @@
 #![expect(clippy::unwrap_used)]
-use std::fs::File;
+use std::{fs::File, sync::LazyLock};
 
 use divan::{Bencher, black_box};
 use lintspec_core::{
+    interner::INTERNER,
     lint::{Validate as _, ValidationOptions, lint},
     parser::{Parse as _, ParsedDocument},
 };
@@ -17,10 +18,11 @@ const FILES: &[&str] = &[
 ];
 
 fn main() {
+    // interner is created once per process, we need to do it before we bench
+    LazyLock::force(&INTERNER);
     divan::main();
 }
 
-#[cfg(feature = "solar")]
 fn parse_file_solar(path: &str) -> ParsedDocument {
     let file = File::open(path).unwrap();
     lintspec_core::parser::solar::SolarParser::default()
@@ -28,7 +30,6 @@ fn parse_file_solar(path: &str) -> ParsedDocument {
         .unwrap()
 }
 
-#[cfg(feature = "solar")]
 #[divan::bench(args = FILES)]
 fn lint_only(bencher: Bencher, path: &str) {
     let doc = parse_file_solar(path);
@@ -43,22 +44,9 @@ fn lint_only(bencher: Bencher, path: &str) {
     });
 }
 
-#[cfg(feature = "solar")]
 #[divan::bench(args = FILES)]
 fn lint_e2e_solar(bencher: Bencher, path: &str) {
     let parser = lintspec_core::parser::solar::SolarParser::default();
-    let options = ValidationOptions::default();
-    bencher.bench_local(move || {
-        black_box(lint(parser.clone(), path, &options, false).ok());
-    });
-}
-
-#[cfg(feature = "slang")]
-#[divan::bench(args = FILES)]
-fn lint_e2e_slang(bencher: Bencher, path: &str) {
-    let parser = lintspec_core::parser::slang::SlangParser::builder()
-        .skip_version_detection(true)
-        .build();
     let options = ValidationOptions::default();
     bencher.bench_local(move || {
         black_box(lint(parser.clone(), path, &options, false).ok());

@@ -20,7 +20,7 @@
   /></a>
   <a href="https://docs.rs/lintspec/latest/lintspec/"><img
       alt="MSRV"
-      src="https://img.shields.io/badge/MSRV-1.95.0-b83fbf?style=flat&labelColor=555555&logo=docs.rs"
+      src="https://img.shields.io/badge/MSRV-1.100.1-b83fbf?style=flat&labelColor=555555&logo=docs.rs"
       height="20"
   /></a>
   <a href="https://codspeed.io/beeb/lintspec"><img
@@ -66,18 +66,6 @@ nix run nixpkgs#lintspec
 
 Head over to the [releases page](https://github.com/beeb/lintspec/releases)!
 
-### Legacy `slang` Backend
-
-Although the default parser backend is now the very fast [`solar`](https://github.com/paradigmxyz/solar), the legacy
-[`slang`](https://github.com/NomicFoundation/slang) parser is still available when installing with `cargo install`.
-
-```bash
-cargo install lintspec --no-default-features -F slang
-```
-
-This feature exposes an additional CLI flag `--skip-version-detection` which can help if `slang` doesn't support the
-version of Solidity you target. Note that enabling `slang` makes the program ~7x slower compared to the default.
-
 ## Usage
 
 ```text
@@ -119,7 +107,6 @@ Options:
       --return-forbidden <TYPE>  Forbid `@return` for these items (can be used more than once)
       --json                     Output diagnostics in JSON format
       --compact                  Compact output
-      --sort                     Sort the results by file path
   -s, --stdout                   Write diagnostics to stdout instead of stderr
   -0, --exit-zero                Exit with code 0 even when there are diagnostics
   -h, --help                     Print help (see more with '--help')
@@ -242,11 +229,6 @@ Alternatively, in `Cargo.toml`:
 [dependencies]
 lintspec-core = "0.12.2"
 ```
-
-### Feature flags
-
-- `solar`: enables the `solar_parse` parser backend (default)
-- `slang`: enables the `slang_solidity` parser backend
 
 ## Credits
 

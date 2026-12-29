@@ -8,7 +8,6 @@ fn main() {
     divan::main();
 }
 
-#[cfg(feature = "solar")]
 #[divan::bench]
 fn e2e_uniswap(bencher: Bencher) {
     use std::sync::Arc;
@@ -55,8 +54,7 @@ fn e2e_uniswap(bencher: Bencher) {
         if let Err(err) = res {
             drop(d);
             panic!("{err:#?}")
-        } else {
-            d // keep temp dir around
         }
+        d // keep temp dir around
     });
 }

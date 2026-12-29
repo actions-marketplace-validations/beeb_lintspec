@@ -220,7 +220,6 @@ impl WithParamsRules {
 /// General config for the tool
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, bon::Builder)]
 #[non_exhaustive]
-#[expect(clippy::struct_excessive_bools)]
 pub struct BaseConfig {
     /// Paths to files and folders to analyze
     #[builder(default)]
@@ -247,11 +246,6 @@ pub struct BaseConfig {
     /// Defaults to 4.
     #[builder(default = 4)]
     pub parallel: usize,
-
-    /// Skip the detection of the Solidity version and use the latest version supported by `slang_solidity`
-    #[cfg_attr(not(feature = "slang"), serde(skip))]
-    #[builder(default)]
-    pub skip_version_detection: bool,
 }
 
 impl Default for BaseConfig {
@@ -263,7 +257,6 @@ impl Default for BaseConfig {
             inheritdoc_override: false,
             notice_or_dev: false,
             parallel: 4,
-            skip_version_detection: false,
         }
     }
 }
@@ -284,10 +277,6 @@ pub struct OutputConfig {
     /// Compact output (minified JSON or compact text representation)
     #[builder(default)]
     pub compact: bool,
-
-    /// Sort the results by file path
-    #[builder(default)]
-    pub sort: bool,
 
     /// Write diagnostics to stdout instead of stderr (when no `--out` file is specified)
     #[builder(default)]
@@ -400,7 +389,6 @@ impl Config {
                 // special case for parameters with an underscore in the name
                 match k.as_str() {
                     "LINTSPEC.NOTICE.OR.DEV" => "LINTSPEC.NOTICE_OR_DEV".into(),
-                    "LINTSPEC.SKIP.VERSION.DETECTION" => "LINTSPEC.SKIP_VERSION_DETECTION".into(),
                     _ => k.into(),
                 }
             }))
